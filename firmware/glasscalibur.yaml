@@ -77,6 +77,17 @@ substitutions:
                                    #   full Open (learned stroke) may run this much further,
                                    #   so they still end on their switch (packages/driver.yaml)
   s5_trip_log:           "false"   # the bench build logs the count at each S5 trip
+  # The driver's three configuration words. driver_reconfigure writes them whole;
+  # driver_confirm and the boot readback compare them (packages/driver.yaml).
+  # GCONF: I_scale_analog 0, internal_Rsense 0, en_SpreadCycle 0, shaft 1, index_otpw 0,
+  #   index_step 1, pdn_disable 1, mstep_reg_select 1, multistep_filt 1, test_mode 0.
+  drv_gconf:             "0x000001E8"
+  # CHOPCONF: TOFF 3, HSTRT 5, HEND 0, TBL 2, vsense 0, MRES 5 (8 microsteps), intpol 1,
+  #   dedge 0, diss2g 0, diss2vs 0.
+  drv_chopconf:          "0x15010053"
+  # PWMCONF: PWM_OFS 36, PWM_GRAD 14, pwm_freq 1, pwm_autoscale 1, pwm_autograd 1,
+  #   freewheel 1 (freewheeling), PWM_REG 8, PWM_LIM 12.
+  drv_pwmconf:           "0xC81D0E24"
   coast_limit_mm:        "0.3"     # S4 stop coast above this is logged as a WARN
   cal_sg_floor:        "80"        # min acceptable SG_RESULT during a clean calibration travel
   cal_vib_backstop:    "0.45"      # vibration threshold floor held during calibration probes

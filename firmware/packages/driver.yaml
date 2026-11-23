@@ -82,6 +82,10 @@ esphome:
             if (d->get_microsteps() != 8) differ += "microsteps ";
             if (d->read_field(VSENSE_FIELD) != 0) differ += "vsense ";
             if ((d->read_register(GSTAT) & 0x07) != 0) differ += "GSTAT ";
+            if (d->read_field(TOFF_FIELD) == 0) differ += "TOFF ";
+            if ((uint32_t) d->read_register(GCONF) != ${drv_gconf}) differ += "GCONF ";
+            if ((uint32_t) d->read_register(CHOPCONF) != ${drv_chopconf}) differ += "CHOPCONF ";
+            if ((uint32_t) d->read_register(PWM_CONF) != ${drv_pwmconf}) differ += "PWMCONF ";
             if (differ.empty()) {
               if (!id(thermal_lockout)) {
                 id(driver_hold) = false;
@@ -135,34 +139,25 @@ script:
           then:
             - script.execute: cal_abort
 
-  # Every driver setting, as the driver component's setup and core's boot
-  # configuration (priority 600) write them, with this unit's values.
+  # Every driver setting, with this unit's values. GCONF, CHOPCONF and PWMCONF are
+  # written as whole words (glasscalibur.yaml: drv_gconf, drv_chopconf, drv_pwmconf),
+  # so no setting depends on reading them first; the actions below set only the
+  # write-only registers (TCOOLTHRS, SGTHRS, IHOLD_IRUN, TPOWERDOWN).
   - id: driver_reconfigure
     mode: single
     then:
       - lambda: |-
           auto *d = id(driver);
           id(driver_ifcnt_before) = (int) (d->read_register(IFCNT) & 0xFF);
-          d->write_field(PDN_DISABLE_FIELD, true);
-          d->write_field(TEST_MODE_FIELD, false);
-          d->write_field(SHAFT_FIELD, false);
-          d->write_field(MSTEP_REG_SELECT_FIELD, true);
-          d->write_field(INTERNAL_RSENSE_FIELD, false);   // rsense 0.22: external sense resistors
-          d->write_field(I_SCALE_ANALOG_FIELD, false);    // analog_current_scale: false
-          d->write_field(VSENSE_FIELD, false);            // vsense: false
-          d->write_field(DEDGE_FIELD, false);             // INDEX as step feedback (serial control)
-          d->write_field(INDEX_OTPW_FIELD, false);
-          d->write_field(INDEX_STEP_FIELD, true);
+          d->write_register(GCONF, ${drv_gconf});
+          d->write_register(CHOPCONF, ${drv_chopconf});
+          d->write_register(PWM_CONF, ${drv_pwmconf});
           d->write_field(VACTUAL_FIELD, 0);
       - tmc2209.configure:
-          direction: !lambda 'return id(global_stepper_direction);'
-          microsteps: 8
-          interpolation: true
           tcool_threshold: !lambda 'return id(global_tcoolthrs);'
       - tmc2209.stallguard:
           threshold: !lambda 'return id(global_sgthrs);'
       - tmc2209.currents:
-          standstill_mode: freewheeling
           irun: !lambda 'return id(global_irun);'
           ihold: 0
           tpowerdown: 0
@@ -170,9 +165,9 @@ script:
       - lambda: 'id(driver)->write_register(GSTAT, 0x07);'
 
   # Confirm the settings landed before the driver output comes back on: the
-  # status flags clear, the readable registers as written, and IFCNT advanced by
-  # at least the writes made (11 fields, one or more per action, the GSTAT
-  # clear), so the write-only registers were received too.
+  # status flags clear, the readable settings and the three whole words as
+  # written, and IFCNT advanced by every write made (4 in the first lambda, 1 + 1 + 4
+  # in the actions, the GSTAT clear), so the write-only registers were received too.
   - id: driver_confirm
     mode: single
     then:
@@ -182,9 +177,12 @@ script:
           const bool regs = d->read_field(PDN_DISABLE_FIELD) == 1 && d->read_field(MSTEP_REG_SELECT_FIELD) == 1 &&
                             d->read_field(INDEX_STEP_FIELD) == 1 && d->read_field(I_SCALE_ANALOG_FIELD) == 0 &&
                             d->read_field(INTERNAL_RSENSE_FIELD) == 0 && d->get_microsteps() == 8 &&
-                            d->read_field(VSENSE_FIELD) == 0;
+                            d->read_field(VSENSE_FIELD) == 0 &&
+                            (uint32_t) d->read_register(GCONF) == ${drv_gconf} &&
+                            (uint32_t) d->read_register(CHOPCONF) == ${drv_chopconf} &&
+                            (uint32_t) d->read_register(PWM_CONF) == ${drv_pwmconf};
           const uint8_t wrote = (uint8_t) (((uint32_t) d->read_register(IFCNT) & 0xFF) - (uint32_t) id(driver_ifcnt_before));
-          const bool landed = wrote >= 11 + 3 + 1;
+          const bool landed = wrote >= 4 + 1 + 1 + 4 + 1;
           if (gstat == 0 && regs && landed) {
             if (!id(thermal_lockout)) {
               id(driver_hold) = false;
