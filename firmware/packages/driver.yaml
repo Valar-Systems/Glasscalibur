@@ -8,8 +8,13 @@
 # confirmed. During a thermal lockout the driver output is off too, and comes
 # back on the same way after the lockout clears.
 #
-# driver_hold: set while the driver output is held off (a thermal lockout, or
-# settings not yet confirmed). The 500 ms check keeps it off, and the cover's
+# The 500 ms check also reads the driver's IOIN version. Two passes in a row with no
+# answer: the unit stops, switches the driver output off and holds it. When the driver
+# answers again, the settings are re-applied and confirmed (or, if it did not answer
+# at boot, the unit restarts).
+#
+# driver_hold: set while the driver output is held off (a thermal lockout, settings
+# not yet confirmed, or a driver that does not answer). The 500 ms check keeps it off, and the cover's
 # Open / Close / Set position and Auto-Calibrate refuse while it is set; STOP
 # still works.
 # =============================================================================
@@ -31,6 +36,16 @@ globals:
     type: int
     restore_value: no
     initial_value: '0'
+  # Set while the driver does not answer (its IOIN version reads wrong); the count
+  # of passes in a row without an answer.
+  - id: driver_silent
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: driver_silent_passes
+    type: int
+    restore_value: no
+    initial_value: '0'
 
 esphome:
   on_boot:
@@ -41,14 +56,20 @@ esphome:
         - lambda: |-
             id(driver_hold) = true;
             id(driver)->enable(false);
-    # After core's driver configuration (priority 600): clear the status flags
-    # the power-up left, so the 500 ms check only sees later ones. Then read back
-    # what setup and core wrote; the output comes on only if every value is as
+    # After core's driver configuration (priority 600): if the driver does not
+    # answer, the output stays off and held. Otherwise clear the status flags the
+    # power-up left, so the 500 ms check only sees later ones. Then read back what
+    # setup and core wrote; the output comes on only if every value is as
     # configured. Otherwise the settings are re-applied and confirmed first.
     - priority: 590
       then:
         - lambda: |-
             auto *d = id(driver);
+            if (((uint32_t) d->read_register(IOIN) >> 24) != IC_VERSION_GEN1) {
+              id(driver_silent) = true;
+              ESP_LOGE("driver", "Driver not answering at boot - output stays off");
+              return;
+            }
             const uint32_t g = d->read_register(GSTAT);
             ESP_LOGI("driver", "GSTAT at boot 0x%02x - cleared", (unsigned) (g & 0x07));
             d->write_register(GSTAT, 0x07);
@@ -97,6 +118,22 @@ script:
             - script.execute: cal_abort
       - script.execute: driver_reconfigure
       - script.execute: driver_confirm
+
+  # The driver stopped answering (the 500 ms check, two passes in a row).
+  - id: driver_lost
+    mode: single
+    then:
+      - lambda: |-
+          id(driver_hold) = true;
+          id(driver)->enable(false);
+          id(drv_reach) = true;                 // the next full Close / Open may run drv_reach_mm further
+          ESP_LOGW("driver", "Driver not answering - stopped, driver output off");
+      - script.execute: motion_halt
+      - if:
+          condition:
+            lambda: 'return id(cal_active);'
+          then:
+            - script.execute: cal_abort
 
   # Every driver setting, as the driver component's setup and core's boot
   # configuration (priority 600) write them, with this unit's values.

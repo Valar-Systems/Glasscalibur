@@ -261,12 +261,39 @@ interval:
   # 500 ms: a period no other interval uses.
   - interval: 500ms
     then:
-      # Driver status (packages/driver.yaml): a reset, a charge-pump undervoltage or
-      # a driver error -> stop, output off, re-apply the settings.
+      # Driver status (packages/driver.yaml): first, does the driver answer (its IOIN
+      # version)? Two passes without an answer -> stop, output off, held; while it
+      # stays silent, nothing else is read. When it answers again: re-apply and
+      # confirm (or restart, if it did not answer at boot).
+      # Then a reset, a charge-pump undervoltage or a driver error -> stop, output
+      # off, re-apply the settings.
       # While the driver is held, keep its output off (any new target would turn it
       # on by itself) and retry an unconfirmed re-apply once no lockout is latched.
       - lambda: |-
-          const uint32_t gstat = id(driver)->read_register(GSTAT) & 0x07;
+          auto *d = id(driver);
+          if (((uint32_t) d->read_register(IOIN) >> 24) != IC_VERSION_GEN1) {
+            if (!id(driver_silent) && ++id(driver_silent_passes) >= 2) {
+              id(driver_silent) = true;
+              id(driver_lost)->execute();
+            }
+            if (id(driver_silent))
+              d->TMC2209Component::enable(false);
+            return;
+          }
+          id(driver_silent_passes) = 0;
+          if (id(driver_silent)) {
+            id(driver_silent) = false;
+            if (d->is_failed()) {
+              ESP_LOGI("driver", "Driver answering again - restarting");
+              App.safe_reboot();
+              return;
+            }
+            ESP_LOGI("driver", "Driver answering again - re-applying its settings");
+            id(driver_reconfigure)->execute();
+            id(driver_confirm)->execute();
+            return;
+          }
+          const uint32_t gstat = d->read_register(GSTAT) & 0x07;
           if (gstat && !id(driver_recover)->is_running())
             id(driver_recover)->execute((int) gstat);
           if (id(driver_hold)) {
