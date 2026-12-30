@@ -340,10 +340,17 @@ button:
 sensor:
   # Core's SG_RESULT / TSTEP readouts are StallGuard-tuning diagnostics; move them
   # from core's Diagnostics group down into the advanced StallGuard group with the
-  # SGTHRS/TCOOLTHRS registers they help tune.
+  # SGTHRS/TCOOLTHRS registers they help tune. While the driver does not answer
+  # (packages/driver.yaml), they skip the read and publish nothing.
   - id: !extend sen_sgresult
+    lambda: |-
+      if (id(driver_silent)) return {};
+      return id(driver)->read_register(SG_RESULT);
     web_server: { sorting_weight: 4, sorting_group_id: group_sg_adv }
   - id: !extend sen_tstep
+    lambda: |-
+      if (id(driver_silent)) return {};
+      return id(driver)->read_register(TSTEP);
     web_server: { sorting_weight: 5, sorting_group_id: group_sg_adv }
 
     # USE ALERT PIN IN FUTURE instead of polling

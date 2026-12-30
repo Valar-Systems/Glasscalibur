@@ -400,7 +400,9 @@ number:
     step: 10
     mode: BOX
     entity_category: CONFIG
-    lambda: "return id(driver)->read_run_current_mA();"
+    lambda: |-
+      if (id(driver_silent)) return {};   // the driver does not answer (packages/driver.yaml)
+      return id(driver)->read_run_current_mA();
     update_interval: 5s
     set_action:
       - lambda: "id(driver)->write_run_current_mA((uint16_t) x);"
