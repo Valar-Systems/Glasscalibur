@@ -16,14 +16,15 @@
 # driver_hold: set while the driver output is held off (a thermal lockout, settings
 # not yet confirmed, or a driver that does not answer). The 500 ms check keeps it off, and the cover's
 # Open / Close / Set position and Auto-Calibrate refuse while it is set; STOP
-# still works.
+# still works. It is set from the start, and the driver's enable pin is gated by it
+# (driver_output_gate.h): while it is set, nothing switches the output on.
 # =============================================================================
 
 globals:
   - id: driver_hold
     type: bool
     restore_value: no
-    initial_value: 'false'
+    initial_value: 'true'
   # Set by a driver-status stop: the count may be off by up to about 1.2 mm, so the
   # next full Close and full Open (learned stroke) may run drv_reach_mm further and
   # still end on their switch. Cleared by S4 or S5. Not saved: a restart clears it.
@@ -54,8 +55,16 @@ globals:
 
 esphome:
   on_boot:
-    # Right after the driver component's setup (which switches the output on):
-    # output off and held until the settings are read back at 590.
+    # Before the driver component's setup (800): the driver gets the gated enable pin,
+    # so the switch-on at the end of its setup, and any later one while the driver is
+    # held, leaves the output off.
+    - priority: 850
+      then:
+        - lambda: |-
+            static glasscalibur::GatedEnnPin gated_enn([]() -> bool { return id(driver_hold); });
+            id(driver)->set_enn_pin(&gated_enn);
+    # Right after the driver component's setup: held, and the component told that its
+    # output is off, until the settings are read back at 590.
     - priority: 799
       then:
         - lambda: |-
