@@ -105,6 +105,7 @@ esphome:
     - "-DGC_DRIVER_ENN_GPIO=${pin_enn}"
   includes:
     - "${firmware_dir}/driver_disabled_at_boot.h"
+    - "${firmware_dir}/driver_output_gate.h"
 
 packages:
   valar_core:

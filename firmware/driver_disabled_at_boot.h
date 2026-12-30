@@ -4,8 +4,8 @@
 // This object's constructor runs before app_main, ahead of ESPHome's setup. It
 // drives the TMC2209 ENN pin (active low) high, which disables the driver. The
 // level is set before the pin becomes an output, so it never drives low. ESPHome's
-// pin setup keeps the level; TMC2209Stepper::setup() then writes VACTUAL 0 and
-// enables the driver.
+// pin setup keeps the level. From the driver component's setup on, the gate in
+// driver_output_gate.h keeps the output off until the settings are confirmed.
 //
 // GC_DRIVER_ENN_GPIO comes from the build flags (glasscalibur.yaml, pin_enn).
 // gpio_set_level and gpio_set_direction are register writes that don't log on
