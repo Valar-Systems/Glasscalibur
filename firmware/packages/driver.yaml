@@ -51,11 +51,6 @@ globals:
     type: int
     restore_value: no
     initial_value: '0'
-  # A firmware update is running (the listener in packages/system.yaml).
-  - id: update_running
-    type: bool
-    restore_value: no
-    initial_value: 'false'
 
 esphome:
   on_boot:
