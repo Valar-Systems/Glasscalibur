@@ -11,7 +11,7 @@
 # The 500 ms check also reads the driver's IOIN version. Two passes in a row with no
 # answer: the unit stops, switches the driver output off and holds it. When the driver
 # answers again, the settings are re-applied and confirmed (or, if it did not answer
-# at boot, the unit restarts).
+# at boot, the unit restarts, at most 3 times per power-up).
 #
 # driver_hold: set while the driver output is held off (a thermal lockout, settings
 # not yet confirmed, or a driver that does not answer). The 500 ms check keeps it off, and the cover's
@@ -46,6 +46,16 @@ globals:
     type: int
     restore_value: no
     initial_value: '0'
+  # Answering passes in a row since a driver that was silent at boot came back.
+  - id: driver_answer_passes
+    type: int
+    restore_value: no
+    initial_value: '0'
+  # A firmware update is running (the listener in packages/system.yaml).
+  - id: update_running
+    type: bool
+    restore_value: no
+    initial_value: 'false'
 
 esphome:
   on_boot:
