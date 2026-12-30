@@ -59,8 +59,11 @@ All of these come from the firmware in [`firmware/`](firmware):
   moved and sounds the buzzer.
 - **Child Lock** — makes the unit's own button ignore presses; the web UI, Home
   Assistant and schedules keep working.
-- **Position across reboots** — the position is saved while moving and at every
-  restart, including the restart at the end of a firmware update.
+- **Position across reboots** — the position is saved when a move ends and at every
+  normal restart, including the restart at the end of a firmware update. If the power
+  goes out during a move, the unit starts from the last position it saved, which can
+  differ from where the window is. Open the window fully, then close it fully: the
+  limit switches correct the position.
 - **Updates over the air** — the **Update Firmware (GitHub)** button installs the
   latest release; the motor stops when an update begins.
 

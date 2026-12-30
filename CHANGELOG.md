@@ -105,8 +105,11 @@ format is based on [Keep a Changelog](https://keepachangelog.com/).
   unchanged.
 - The two limit-switch inputs also turn on the chip's internal pull-up, so a broken
   connection between a switch and the chip reads as a released switch.
-- A reboot mid-travel now keeps the position where the motor stopped, not
-  where the travel began.
+- **Saved position.** The position is written to flash as soon as a move ends. A normal
+  restart during a move (the Restart button, the end of a firmware update) keeps the
+  position where the motor stopped, not where the travel began. After a power cut or a
+  reset during a move, the unit still starts from the last position it saved; a full
+  Open and then a full Close correct it.
 - Docs: web control URLs use the entity-name form, e.g.
   `/cover/Glasscalibur/open`.
 - Build: ESPHome pinned to 2026.6.5 (the version v2.1.0 shipped with) and both
