@@ -186,6 +186,15 @@ external_components:
 
   - source: github://Valar-Systems/esphome-lis2dh12@f9cbb99993f8ecee9e224e94e19a23b8aaf8e445
     components: [lis2dh12_base, lis2dh12_i2c]
+
+  # Whether a firmware update is running: starts, data, and 30 s without data.
+  - source:
+      type: local
+      path: ${firmware_dir}/components
+    components: [update_state]
+
+update_state:
+
 # -----------------------------------------------------------------------------
 # Product-layer overrides of shared infrastructure
 # -----------------------------------------------------------------------------
