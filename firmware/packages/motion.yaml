@@ -68,10 +68,11 @@ esphome:
   # end of a firmware update, any App.reboot). ESPHome runs on_shutdown hooks in
   # reverse setup-priority order, so at priority 600 this runs before the
   # globals store their values (800) and before the preference syncer flushes
-  # them to flash (1000) — the saved position is the stop point, not the start
-  # of the travel. A power cut or a reset runs no shutdown: the unit then starts from
-  # the last position in flash, which is the end of the last move, or up to a minute old
-  # if it happened during a move.
+  # them to flash (1000) — the saved position is the count at this moment. A motor that
+  # is moving runs on until the chip restarts, so after a restart during a move the
+  # saved position may not be where the window is. A power cut or a reset runs no
+  # shutdown: the unit then starts from the last position in flash, which is the end of
+  # the last move, or up to a minute old if it happened during a move.
   on_shutdown:
     - priority: 600
       then:

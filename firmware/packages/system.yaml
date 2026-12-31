@@ -61,9 +61,9 @@
 #   counter; S4 either teaches the stroke (an open that started from a fresh S5
 #   home with no stall) or re-syncs the counter to it. Reaching either target
 #   without its switch stops there and raises a fault (the "Fault" sensor).
-#   Position is written to flash when a move ends and in every normal restart, also
-#   one during a move. After a power cut or a reset during a move the unit starts from
-#   the last saved position, which can be up to a minute old (see README.md).
+#   Position is written to flash when a move ends and in every normal restart. After a
+#   restart, a power cut or a reset during a move the unit starts from the last saved
+#   position, which may not be where the window is (see README.md).
 #
 # -----------------------------------------------------------------------------
 # State machine (global_state, mirrored to the "State" text_sensor)
